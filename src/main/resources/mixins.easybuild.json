@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.easybuild.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "GuiRenderStateMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
