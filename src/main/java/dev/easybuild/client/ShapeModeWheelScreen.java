@@ -62,8 +62,7 @@ public class ShapeModeWheelScreen extends Screen {
         this.animationTicks = 0f;
         this.detached = false;
         this.lastScrollOffset = 0f;
-        this.scancodeLatch =
-                this.holdKey != null && this.holdKey.getKey().getType() == InputConstants.Type.SCANCODE;
+        this.scancodeLatch = false;
         int m = Math.min(this.width, this.height);
         this.rOuter = Mth.floor(m * 0.36f);
         this.rInner = Math.max(18, Mth.floor(m * 0.14f));
@@ -75,10 +74,7 @@ public class ShapeModeWheelScreen extends Screen {
         if (this.holdKey == null) {
             return true;
         }
-        if (ShapeMenuKeyHelper.isPhysicallyDown(this.holdKey)) {
-            return true;
-        }
-        return this.holdKey.getKey().getType() == InputConstants.Type.SCANCODE && this.scancodeLatch;
+        return ShapeMenuKeyHelper.isPhysicallyDown(this.holdKey) || this.scancodeLatch;
     }
 
     @Override

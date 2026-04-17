@@ -5,23 +5,23 @@ import java.util.Optional;
 import dev.easybuild.ShapeMode;
 import dev.easybuild.building.PlacementContext;
 import dev.easybuild.network.ShapeDestroyPayload;
+import dev.easybuild.network.ShapePlacementPayload;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.TriState;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
 import org.jspecify.annotations.Nullable;
 
 /**
- * Multipoint place (right + block) is handled from
- * {@link net.neoforged.neoforge.client.event.InputEvent.InteractionKeyMappingTriggered} so vanilla never opens
+ * Multipoint place (right + block) is handled from client key callbacks so vanilla never opens
  * {@code useItemOn} / prediction packets. First press = anchor only (release before second press is allowed);
  * holding after anchor only updates preview.
  */
@@ -124,16 +124,13 @@ public final class EasyBuildClientStructureBuilder {
         PlacementContext context =
                 new PlacementContext(mode, start, pick.target(), pick.clickedBlock(), pick.direction(), hand);
         if (conn != null) {
-            conn.send(context.toPayload().toVanillaServerbound());
+            var payload = context.toPayload();
+            ClientPlayNetworking.send(payload);
         }
         ShapeBuildState.clearPlacementStart();
         armCooldown();
     }
 
-    /**
-     * Full multipoint place flow; called after {@link InputEvent.InteractionKeyMappingTriggered} is canceled so no
-     * vanilla use packet is sent.
-     */
     public static void onMultipointUseInput(Minecraft mc, InteractionHand hand) {
         ShapeMode mode = ShapeBuildState.mode();
         if (!mode.usesMultiPointShape()) {
@@ -191,32 +188,23 @@ public final class EasyBuildClientStructureBuilder {
         }
     }
 
-    public static void onLeftClickBlock(PlayerInteractEvent.LeftClickBlock event) {
-        if (!event.getLevel().isClientSide()) {
-            return;
-        }
-        if (event.getAction() != PlayerInteractEvent.LeftClickBlock.Action.START) {
-            return;
-        }
+    public static InteractionResult onLeftClickBlock(BlockPos pos) {
         ShapeMode mode = ShapeBuildState.mode();
         if (!mode.usesQuickBuild() || mode == ShapeMode.SINGLE) {
-            return;
+            return InteractionResult.PASS;
         }
         Minecraft mc = Minecraft.getInstance();
-        BlockPos pos = event.getPos();
 
         if (ShapeBuildState.hasPlacementStart()) {
             if (ShapeBuildState.chainKind() == ShapeBuildState.BuildChainKind.PLACE_BLOCK) {
                 cancelSessionForMismatchedInput(true);
-                event.setCanceled(true);
-                event.setUseBlock(TriState.FALSE);
                 armCooldown();
-                return;
+                return InteractionResult.FAIL;
             }
         }
 
         if (onCooldown()) {
-            return;
+            return InteractionResult.PASS;
         }
 
         if (ShapeBuildState.hasPlacementStart()
@@ -224,24 +212,22 @@ public final class EasyBuildClientStructureBuilder {
             BlockPos start = ShapeBuildState.placementStart();
             Optional<BlockPos> endOpt = PlacementRayHelper.pickDestroySecondCorner(mc, start, mode);
             if (endOpt.isEmpty()) {
-                return;
+                return InteractionResult.PASS;
             }
             var conn = mc.getConnection();
-            event.setCanceled(true);
-            event.setUseBlock(TriState.FALSE);
             if (conn != null) {
-                conn.send(new ShapeDestroyPayload(mode.ordinal(), start, endOpt.get()).toVanillaServerbound());
+                var payload = new ShapeDestroyPayload(mode.ordinal(), start, endOpt.get());
+                ClientPlayNetworking.send(payload);
             }
             ShapeBuildState.clearPlacementStart();
             armCooldown();
-            return;
+            return InteractionResult.FAIL;
         }
 
         Optional<BlockPos> solidStart = PlacementRayHelper.pickSolidUnderCrosshair(mc);
         BlockPos anchor = solidStart.orElse(pos);
         ShapeBuildState.setPlacementStart(anchor, ShapeBuildState.BuildChainKind.BREAK_BLOCK);
-        event.setCanceled(true);
-        event.setUseBlock(TriState.FALSE);
         armCooldown();
+        return InteractionResult.FAIL;
     }
 }

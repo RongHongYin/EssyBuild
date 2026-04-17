@@ -1,6 +1,7 @@
 package dev.easybuild.client;
 
 import dev.easybuild.network.EasyBuildStateSyncPayload;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -17,13 +18,7 @@ public final class ClientQuickBuildSync {
         BlockPos start = ShapeBuildState.placementStart();
         boolean has = start != null;
         int src = has ? ShapeBuildState.chainKind().ordinal() : 0;
-        mc.getConnection()
-                .send(
-                        new EasyBuildStateSyncPayload(
-                                        ShapeBuildState.mode().ordinal(),
-                                        has,
-                                        has ? start : BlockPos.ZERO,
-                                        src)
-                                .toVanillaServerbound());
+        var payload = new EasyBuildStateSyncPayload(ShapeBuildState.mode().ordinal(), has, has ? start : BlockPos.ZERO, src);
+        ClientPlayNetworking.send(payload);
     }
 }

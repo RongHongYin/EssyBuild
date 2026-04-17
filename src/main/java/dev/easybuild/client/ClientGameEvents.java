@@ -1,15 +1,14 @@
 package dev.easybuild.client;
 
 import dev.easybuild.ShapeMode;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.phys.HitResult;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
 public final class ClientGameEvents {
     private static boolean pauseWasOpen;
@@ -18,18 +17,22 @@ public final class ClientGameEvents {
     private ClientGameEvents() {
     }
 
-    @SubscribeEvent
-    public static void onLeftClickBlock(PlayerInteractEvent.LeftClickBlock event) {
-        EasyBuildClientStructureBuilder.onLeftClickBlock(event);
+    public static void register() {
+        AttackBlockCallback.EVENT.register((player, world, hand, pos, direction) -> {
+            if (!world.isClientSide()) {
+                return InteractionResult.PASS;
+            }
+            return EasyBuildClientStructureBuilder.onLeftClickBlock(pos);
+        });
+        ClientTickEvents.START_CLIENT_TICK.register(ClientGameEvents::onClientTickPre);
+        ClientTickEvents.END_CLIENT_TICK.register(ClientGameEvents::onClientTick);
     }
 
     /**
      * Run before vanilla handles attack so {@link net.minecraft.client.KeyMapping#consumeClick} still sees the swing
      * when clearing a place-chain session on air (no {@code LeftClickBlock}).
      */
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void onClientTickPre(ClientTickEvent.Pre event) {
-        Minecraft mc = Minecraft.getInstance();
+    public static void onClientTickPre(Minecraft mc) {
         if (mc.player != null) {
             EasyBuildClientStructureBuilder.beginClientTickForPlaceInput(mc);
         }
@@ -51,9 +54,7 @@ public final class ClientGameEvents {
         }
     }
 
-    @SubscribeEvent
-    public static void onClientTick(ClientTickEvent.Post event) {
-        Minecraft mc = Minecraft.getInstance();
+    public static void onClientTick(Minecraft mc) {
         if (mc.player == null || mc.level == null) {
             sentJoinStateSync = false;
             return;

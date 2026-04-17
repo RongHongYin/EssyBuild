@@ -15,9 +15,7 @@ public record ShapePlacementPayload(
         BlockPos target,
         BlockPos clickedBlock,
         int directionId,
-        int handId)
-        implements CustomPacketPayload {
-
+        int handId) implements CustomPacketPayload {
     public static final CustomPacketPayload.Type<ShapePlacementPayload> TYPE =
             new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(EasyBuildMod.MOD_ID, "shape_place"));
 

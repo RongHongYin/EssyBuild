@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "${mod_id}",
+  "version": "${mod_version}",
+  "name": "${mod_name}",
+  "description": "Shape-based bulk block placement (line, floor, walls, box). Set anchor with a key, then right-click with a block to fill the shape toward the targeted block.",
+  "authors": [
+    "easybuild"
+  ],
+  "license": "${mod_license}",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "dev.easybuild.EasyBuildMod"
+    ],
+    "client": [
+      "dev.easybuild.EasyBuildModClient"
+    ]
+  },
+  "mixins": [
+    "mixins.easybuild.json"
+  ],
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "minecraft": "~${minecraft_version}",
+    "fabric-api": "*",
+    "java": ">=21"
+  }
+}

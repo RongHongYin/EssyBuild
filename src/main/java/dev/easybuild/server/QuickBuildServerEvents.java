@@ -1,55 +1,40 @@
 package dev.easybuild.server;
 
 import dev.easybuild.ShapeMode;
+import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.TriState;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.minecraft.world.InteractionResult;
 
 public final class QuickBuildServerEvents {
     private QuickBuildServerEvents() {
     }
 
-    @SubscribeEvent
-    public static void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        if (event.getEntity() instanceof ServerPlayer sp) {
-            ServerQuickBuildState.remove(sp);
-        }
+    public static void register() {
+        AttackBlockCallback.EVENT.register((player, world, hand, pos, direction) -> {
+            if (world.isClientSide() || !(player instanceof ServerPlayer serverPlayer)) {
+                return InteractionResult.PASS;
+            }
+            return onLeftClickBlock(serverPlayer);
+        });
     }
 
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void onLeftClickBlock(PlayerInteractEvent.LeftClickBlock event) {
-        if (event.getLevel().isClientSide()) {
-            return;
-        }
-        if (!(event.getEntity() instanceof ServerPlayer player)) {
-            return;
-        }
-        if (event.getAction() != PlayerInteractEvent.LeftClickBlock.Action.START) {
-            return;
-        }
+    private static InteractionResult onLeftClickBlock(ServerPlayer player) {
         ShapeMode mode = ServerQuickBuildState.get(player).mode();
         if (!mode.usesMultiPointShape()) {
-            return;
+            return InteractionResult.PASS;
         }
         ServerQuickBuildState.Snapshot snap = ServerQuickBuildState.get(player);
         if (!snap.hasStart()) {
-            event.setCanceled(true);
-            event.setUseBlock(TriState.FALSE);
-            return;
+            return InteractionResult.FAIL;
         }
         if (snap.placeSelecting()) {
             ServerQuickBuildState.clearPlacementStart(player);
-            event.setCanceled(true);
-            event.setUseBlock(TriState.FALSE);
-            return;
+            return InteractionResult.FAIL;
         }
         if (snap.breakSelecting()) {
-            event.setCanceled(true);
-            event.setUseBlock(TriState.FALSE);
+            return InteractionResult.FAIL;
         }
+        return InteractionResult.PASS;
     }
 }

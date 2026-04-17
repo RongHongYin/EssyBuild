@@ -1,34 +1,20 @@
 package dev.easybuild.client;
 
-import com.mojang.blaze3d.platform.InputConstants;
-
 import net.minecraft.client.KeyMapping;
-import net.minecraft.client.Minecraft;
-
-import org.lwjgl.glfw.GLFW;
 
 /**
- * While a {@link net.minecraft.client.gui.screens.Screen} is open, vanilla does not refresh {@link KeyMapping} hold
- * state for that binding after {@link Minecraft#setScreen} runs {@link KeyMapping#releaseAll()}. Use GLFW for the
- * real key / mouse button instead; {@link InputConstants.Type#SCANCODE} bindings fall back to {@link KeyMapping#isDown()}
- * on the open tick only (see {@link ShapeModeWheelScreen} latch).
+ * Key helper for opening and holding the shape menu.
  */
 public final class ShapeMenuKeyHelper {
     private ShapeMenuKeyHelper() {
     }
 
-    /** True if the bound key or mouse button is physically held (ignores {@link KeyMapping} state). */
+    /** True if the bound key is held according to KeyMapping state. */
     public static boolean isPhysicallyDown(KeyMapping mapping) {
         if (mapping == null) {
             return true;
         }
-        long win = Minecraft.getInstance().getWindow().handle();
-        InputConstants.Key key = mapping.getKey();
-        return switch (key.getType()) {
-            case KEYSYM -> GLFW.glfwGetKey(win, key.getValue()) == GLFW.GLFW_PRESS;
-            case MOUSE -> GLFW.glfwGetMouseButton(win, key.getValue()) == GLFW.GLFW_PRESS;
-            case SCANCODE -> false;
-        };
+        return mapping.isDown();
     }
 
     /**
