@@ -68,6 +68,10 @@ public class ShapeModeWheelScreen extends Screen {
         this.rInner = Math.max(18, Mth.floor(m * 0.14f));
         this.wheelCx = this.width / 2;
         this.wheelCy = this.height / 2 + Mth.floor(m * 0.02f);
+        if (this.minecraft != null) {
+            // Wheel is a cursor-driven UI; ensure raw mouse grab is released while open.
+            this.minecraft.mouseHandler.releaseMouse();
+        }
     }
 
     private boolean isHoldBindActive() {
@@ -80,6 +84,10 @@ public class ShapeModeWheelScreen extends Screen {
     @Override
     public void tick() {
         super.tick();
+        if (this.minecraft != null) {
+            // Some input paths can re-grab mouse while holding the wheel key; force cursor mode each frame.
+            this.minecraft.mouseHandler.releaseMouse();
+        }
         boolean keyHeld = this.isHoldBindActive();
         this.detached = this.holdKey != null && !keyHeld;
         if (!this.detached) {
@@ -253,6 +261,11 @@ public class ShapeModeWheelScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
+        if (this.holdKey != null && this.holdKey.matches(event)) {
+            // For scan-code based binds, keep the wheel attached until matching release arrives.
+            this.scancodeLatch = true;
+            return true;
+        }
         if (event.key() == InputConstants.KEY_ESCAPE) {
             ShapeBuildState.clearPlacementStart();
             playClick();
@@ -291,7 +304,18 @@ public class ShapeModeWheelScreen extends Screen {
     }
 
     @Override
+    public void removed() {
+        super.removed();
+        if (this.minecraft != null && this.minecraft.screen == null) {
+            // Restore normal in-game mouse capture after wheel closes.
+            this.minecraft.mouseHandler.grabMouse();
+        }
+    }
+
+    @Override
     public boolean isInGameUi() {
-        return true;
+        // This is an interactive screen (wheel selection), so cursor must be released.
+        // Keeping it as in-game UI can leave the mouse grabbed at screen center.
+        return false;
     }
 }
