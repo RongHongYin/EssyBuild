@@ -30,7 +30,8 @@ public final class ClientInputEvents {
             if (!(mc.player.getItemInHand(hand).getItem() instanceof BlockItem)) {
                 return InteractionResult.PASS;
             }
-            EasyBuildClientStructureBuilder.onMultipointUseInput(mc, hand);
+            // Actual two-corner placement input is handled from key clicks in client tick pre.
+            // Keep this callback only as a vanilla-use suppressor in multipoint mode.
             return InteractionResult.FAIL;
         });
     }

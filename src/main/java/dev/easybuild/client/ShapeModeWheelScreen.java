@@ -35,12 +35,14 @@ public class ShapeModeWheelScreen extends Screen {
     private static final int SECTOR_COUNT = RING.length;
     private static final float MAX_ANIMATION_TICKS = 4f;
     private static final float MOUSE_SCROLL_THRESHOLD = 2f;
+    private static final int OPEN_HOLD_GRACE_TICKS = 3;
 
     private final @Nullable KeyMapping holdKey;
 
     private float animationTicks;
     private boolean detached;
     private float lastScrollOffset;
+    private int openHoldGraceTicks;
     /** While {@link InputConstants.Type#SCANCODE} is used, we cannot poll GLFW; latch until a matching key release. */
     private boolean scancodeLatch;
 
@@ -59,10 +61,12 @@ public class ShapeModeWheelScreen extends Screen {
         super.init();
         this.clearWidgets();
         this.clearFocus();
-        this.animationTicks = 0f;
+        // Open at full opacity immediately; only animate on close.
+        this.animationTicks = MAX_ANIMATION_TICKS;
         this.detached = false;
         this.lastScrollOffset = 0f;
-        this.scancodeLatch = false;
+        this.openHoldGraceTicks = OPEN_HOLD_GRACE_TICKS;
+        this.scancodeLatch = true;
         int m = Math.min(this.width, this.height);
         this.rOuter = Mth.floor(m * 0.36f);
         this.rInner = Math.max(18, Mth.floor(m * 0.14f));
@@ -89,6 +93,10 @@ public class ShapeModeWheelScreen extends Screen {
             this.minecraft.mouseHandler.releaseMouse();
         }
         boolean keyHeld = this.isHoldBindActive();
+        if (this.openHoldGraceTicks > 0) {
+            this.openHoldGraceTicks--;
+            keyHeld = true;
+        }
         this.detached = this.holdKey != null && !keyHeld;
         if (!this.detached) {
             this.animationTicks = Math.min(MAX_ANIMATION_TICKS, this.animationTicks + 1f);
@@ -119,7 +127,8 @@ public class ShapeModeWheelScreen extends Screen {
 
     @Override
     public void renderBackground(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        super.renderBackground(guiGraphics, mouseX, mouseY, partialTick);
+        // Avoid Screen's generic background path (can trigger expensive first-use effects).
+        // Wheel only needs a lightweight dim overlay.
         float f = openEase();
         int a = Mth.floor(0x44 * f);
         guiGraphics.fill(0, 0, this.width, this.height, ARGB.color(a, 0, 0, 0));

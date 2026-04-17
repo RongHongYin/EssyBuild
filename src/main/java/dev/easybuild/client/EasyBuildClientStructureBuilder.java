@@ -51,6 +51,42 @@ public final class EasyBuildClientStructureBuilder {
         prevClientUseButtonDown = down;
     }
 
+    /**
+     * Handle right-click placement-chain input from key clicks, not only UseBlock callbacks.
+     * This allows long-distance (raycast) corner picks beyond vanilla interact range.
+     */
+    public static void handleUseKeyClicks(Minecraft mc) {
+        if (mc.player == null || mc.level == null || mc.screen != null) {
+            return;
+        }
+        ShapeMode mode = ShapeBuildState.mode();
+        if (!mode.usesMultiPointShape()) {
+            return;
+        }
+        InteractionHand hand = preferredPlacementHand(mc);
+        if (hand == null) {
+            return;
+        }
+        while (mc.options.keyUse.consumeClick()) {
+            onMultipointUseInput(mc, hand);
+        }
+    }
+
+    private static @Nullable InteractionHand preferredPlacementHand(Minecraft mc) {
+        if (mc.player == null) {
+            return null;
+        }
+        ItemStack main = mc.player.getMainHandItem();
+        if (main.getItem() instanceof BlockItem) {
+            return InteractionHand.MAIN_HAND;
+        }
+        ItemStack off = mc.player.getOffhandItem();
+        if (off.getItem() instanceof BlockItem) {
+            return InteractionHand.OFF_HAND;
+        }
+        return null;
+    }
+
     public static void resetPlaceInputGate() {
         rightPlaceCornerPhase = RightPlaceCornerPhase.IDLE;
         Minecraft mc = Minecraft.getInstance();

@@ -9,7 +9,7 @@ public final class ShapeMenuKeyHelper {
     private ShapeMenuKeyHelper() {
     }
 
-    /** True if the bound key is held according to KeyMapping state. */
+    /** True if the bound key is currently held. */
     public static boolean isPhysicallyDown(KeyMapping mapping) {
         if (mapping == null) {
             return true;

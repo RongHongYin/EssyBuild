@@ -35,6 +35,7 @@ public final class ClientGameEvents {
     public static void onClientTickPre(Minecraft mc) {
         if (mc.player != null) {
             EasyBuildClientStructureBuilder.beginClientTickForPlaceInput(mc);
+            EasyBuildClientStructureBuilder.handleUseKeyClicks(mc);
         }
         if (mc.player == null || mc.level == null || mc.screen != null) {
             return;

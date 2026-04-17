@@ -33,6 +33,7 @@ dependencies {
     mappings loom.officialMojangMappings()
     modImplementation "net.fabricmc:fabric-loader:${loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-rendering-v1:${fabric_api_version}"
     compileOnly "org.jspecify:jspecify:1.0.0"
 }
 

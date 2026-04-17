@@ -36,21 +36,11 @@ public final class PlacementRayHelper {
     /** Maximum ray length for anchor / crosshair clip (horizontal and tilted cap). */
     public static final double PICK_DISTANCE = 1024.0;
 
-    private static final double HORIZONTAL_LOOK_Y_EPS = 0.035;
-    private static final double MIN_TILTED_REACH = 6.0;
-
     private PlacementRayHelper() {
     }
 
     public static double effectivePickDistance(Player player, float partialTick) {
-        double absY = Math.abs(player.getViewVector(partialTick).y);
-        if (absY <= HORIZONTAL_LOOK_Y_EPS) {
-            return PICK_DISTANCE;
-        }
-        double t = (absY - HORIZONTAL_LOOK_Y_EPS) / (1.0 - HORIZONTAL_LOOK_Y_EPS);
-        t = Mth.clamp(t, 0.0, 1.0);
-        double curved = t * t * t * t;
-        return Mth.lerp(curved, MIN_TILTED_REACH, PICK_DISTANCE);
+        return PICK_DISTANCE;
     }
 
     /**
@@ -453,17 +443,17 @@ public final class PlacementRayHelper {
      * or the hit is out of range.
      */
     public static Optional<PlacementPick> pickFloorSecondPreferVanillaHit(Minecraft mc, BlockPos anchor) {
-        Optional<PlacementPick> onPlane = pickFloorSecondFromEyeRayAndAnchorPlane(mc, anchor);
-        if (onPlane.isPresent()) {
-            return onPlane;
-        }
         if (mc.hitResult instanceof BlockHitResult bhr && bhr.getType() == HitResult.Type.BLOCK) {
             Optional<PlacementPick> fromVanilla = pickFloorSecondFromBlockHit(mc, anchor, bhr);
             if (fromVanilla.isPresent()) {
                 return fromVanilla;
             }
         }
-        return pickCrosshairAdjacentAir(mc);
+        Optional<PlacementPick> fromClip = pickCrosshairAdjacentAir(mc);
+        if (fromClip.isPresent()) {
+            return fromClip;
+        }
+        return pickFloorSecondFromEyeRayAndAnchorPlane(mc, anchor);
     }
 
     /**
